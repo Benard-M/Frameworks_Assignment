@@ -1,0 +1,136 @@
+ CORD-19 Data Exploration Project
+
+# Part 1: Data Loading and Basic Exploration
+import pandas as pd
+import matplotlib.pyplot as plt
+from wordcloud import WordCloud
+
+print("=== Part 1: Load & Explore Data ===")
+df = pd.read_csv("metadata.csv")
+
+print("\nFirst 5 rows:")
+print(df.head())
+
+print("\nShape of DataFrame:", df.shape)
+
+print("\nData types:")
+print(df.dtypes)
+
+print("\nMissing values per column:")
+print(df.isnull().sum())
+
+print("\nBasic statistics (numerical columns):")
+print(df.describe())
+
+
+# Part 2: Data Cleaning and Preparation
+print("\n=== Part 2: Data Cleaning ===")
+
+# Drop rows missing title or publish_time
+df_clean = df.dropna(subset=["title", "publish_time"])
+
+# Convert publish_time to datetime
+df_clean["publish_time"] = pd.to_datetime(df_clean["publish_time"], errors="coerce")
+
+# Extract year
+df_clean["year"] = df_clean["publish_time"].dt.year
+
+# Abstract word count
+df_clean["abstract_word_count"] = df_clean["abstract"].fillna("").apply(lambda x: len(x.split()))
+
+print("\nCleaned DataFrame sample:")
+print(df_clean.head())
+
+
+# Part 3: Data Analysis and Visualization
+print("\n=== Part 3: Analysis & Visualization ===")
+
+# Publications by year
+year_counts = df_clean["year"].value_counts().sort_index()
+plt.figure(figsize=(8, 5))
+plt.bar(year_counts.index, year_counts.values)
+plt.title("Publications by Year")
+plt.xlabel("Year")
+plt.ylabel("Count")
+plt.savefig("publications_by_year.png")
+plt.close()
+
+# Top journals
+top_journals = df_clean["journal"].value_counts().head(10)
+plt.figure(figsize=(10, 5))
+top_journals.plot(kind="bar", title="Top Journals")
+plt.ylabel("Number of Papers")
+plt.tight_layout()
+plt.savefig("top_journals.png")
+plt.close()
+
+# Word cloud of titles
+text = " ".join(df_clean["title"].dropna().tolist())
+wordcloud = WordCloud(width=800, height=400, background_color="white").generate(text)
+
+plt.figure(figsize=(10, 6))
+plt.imshow(wordcloud, interpolation="bilinear")
+plt.axis("off")
+plt.title("Word Cloud of Paper Titles")
+plt.savefig("wordcloud_titles.png")
+plt.close()
+
+# Source distribution
+plt.figure(figsize=(6, 6))
+df_clean["source_x"].value_counts().plot(kind="pie", autopct="%1.1f%%")
+plt.title("Distribution by Source")
+plt.ylabel("")
+plt.savefig("source_distribution.png")
+plt.close()
+
+print("✅ Visualizations saved as PNG files.")
+
+
+# Part 4: Streamlit Application
+print("\n=== Part 4: Streamlit App ===")
+print("To run the app, save the following as app.py and run: streamlit run app.py")
+
+streamlit_app_code = """
+import streamlit as st
+import pandas as pd
+import matplotlib.pyplot as plt
+from wordcloud import WordCloud
+
+st.title("CORD-19 Data Explorer")
+st.write("Interactive exploration of COVID-19 research papers")
+
+# Load data
+df = pd.read_csv("metadata.csv")
+df["publish_time"] = pd.to_datetime(df["publish_time"], errors="coerce")
+df["year"] = df["publish_time"].dt.year
+
+# Sidebar filter
+year_range = st.slider("Select year range", 2019, 2022, (2020, 2021))
+filtered = df[(df["year"] >= year_range[0]) & (df["year"] <= year_range[1])]
+
+# Show sample
+st.write("### Sample Data", filtered.head())
+
+# Publications by year
+st.bar_chart(filtered["year"].value_counts().sort_index())
+
+# Top journals
+st.write("### Top Journals")
+st.bar_chart(filtered["journal"].value_counts().head(10))
+
+# Word cloud
+text = " ".join(filtered["title"].dropna().tolist())
+wordcloud = WordCloud(width=800, height=400, background_color="white").generate(text)
+fig, ax = plt.subplots()
+ax.imshow(wordcloud, interpolation="bilinear")
+ax.axis("off")
+st.pyplot(fig)
+"""
+
+print(streamlit_app_code)
+
+
+# Part 5: Documentation & Reflection
+print("\n=== Part 5: Reflection ===")
+print("Document steps in comments, write a short report summarizing findings,")
+print("and describe challenges + learning outcomes.")
